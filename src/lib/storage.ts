@@ -22,6 +22,55 @@ export interface SavedMediaResult {
 
 export const MAX_UPLOAD_BYTES = MAX_RAW_UPLOAD_BYTES;
 
+export interface ResolvedBlobAuth {
+  configured: boolean;
+  token?: string;
+  storeId?: string;
+}
+
+export function resolveBlobAuth(): ResolvedBlobAuth {
+  const directToken = process.env.BLOB_READ_WRITE_TOKEN?.trim();
+  if (directToken) {
+    return { configured: true, token: directToken };
+  }
+
+  // Fallback jika Vercel Storage memberi prefix custom (mis. CELC_READ_WRITE_TOKEN)
+  for (const key of Object.keys(process.env)) {
+    if (key.endsWith("_READ_WRITE_TOKEN")) {
+      const value = process.env[key]?.trim();
+      if (value && value.startsWith("vercel_blob_rw_")) {
+        return { configured: true, token: value };
+      }
+    }
+  }
+
+  // Fallback jika menggunakan Vercel OIDC (VERCEL_OIDC_TOKEN + BLOB_STORE_ID / *_STORE_ID)
+  const oidcToken = process.env.VERCEL_OIDC_TOKEN?.trim();
+  if (oidcToken) {
+    const directStoreId = process.env.BLOB_STORE_ID?.trim();
+    if (directStoreId) {
+      return { configured: true, storeId: directStoreId };
+    }
+    for (const key of Object.keys(process.env)) {
+      if (key.endsWith("_STORE_ID")) {
+        const value = process.env[key]?.trim();
+        if (value && value.startsWith("store_")) {
+          return { configured: true, storeId: value };
+        }
+      }
+    }
+  }
+
+  return { configured: false };
+}
+
+export function getBlobClientOptions(auth: ResolvedBlobAuth = resolveBlobAuth()) {
+  return {
+    ...(auth.token ? { token: auth.token } : {}),
+    ...(auth.storeId ? { storeId: auth.storeId } : {}),
+  };
+}
+
 function isVercelBlobUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl);
@@ -53,22 +102,27 @@ export async function saveUploadedImage(
 
   const uniqueName = `${Date.now()}-${randomUUID().slice(0, 8)}.webp`;
   const pathname = `${preset.blobPrefix}/${uniqueName}`;
-  const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
+  const blobAuth = resolveBlobAuth();
   const blobAccess: "public" | "private" =
     process.env.BLOB_ACCESS === "public" ? "public" : "private";
 
   let url: string;
   let storageType: "vercel_blob" | "local";
 
-  if (blobToken) {
+  if (blobAuth.configured) {
     const blob = await put(pathname, optimized.buffer, {
       access: blobAccess,
       contentType: "image/webp",
       addRandomSuffix: false,
       cacheControlMaxAge: 31536000,
+      ...getBlobClientOptions(blobAuth),
     });
     url = blobAccess === "private" ? `/api/media/${pathname}` : blob.url;
     storageType = "vercel_blob";
+  } else if (process.env.VERCEL || process.env.NODE_ENV === "production") {
+    throw new Error(
+      "Storage Vercel Blob belum terhubung di environment server. Pastikan BLOB_READ_WRITE_TOKEN sudah terpasang di Vercel Settings → Environment Variables (Production) lalu lakukan Redeploy."
+    );
   } else {
     const localFilename = `${preset.blobPrefix}-${uniqueName}`;
     const uploadDir = path.join(process.cwd(), "public", "uploads");
@@ -117,19 +171,21 @@ export async function deleteUploadedImage(url: string | null | undefined): Promi
 
   if (!isBlob && !isPrivateMedia && !isLocalUpload) return;
 
+  const blobAuth = resolveBlobAuth();
+
   try {
-    if (isPrivateMedia && process.env.BLOB_READ_WRITE_TOKEN) {
+    if (isPrivateMedia && blobAuth.configured) {
       const blobPathname = trimmed.slice("/api/media/".length);
       if (
         blobPathname &&
         /^[a-z0-9/_.-]+$/i.test(blobPathname) &&
         !blobPathname.includes("..")
       ) {
-        await del(blobPathname);
+        await del(blobPathname, getBlobClientOptions(blobAuth));
       }
-    } else if (isBlob && process.env.BLOB_READ_WRITE_TOKEN) {
-      await del(trimmed);
-    } else if (isLocalUpload) {
+    } else if (isBlob && blobAuth.configured) {
+      await del(trimmed, getBlobClientOptions(blobAuth));
+    } else if (isLocalUpload && !process.env.VERCEL) {
       const basename = path.basename(trimmed);
       if (/^[a-zA-Z0-9._-]+$/.test(basename) && !basename.includes("..")) {
         const uploadDir = path.resolve(process.cwd(), "public", "uploads");
@@ -180,7 +236,7 @@ export async function getStorageUsageSummary(): Promise<StorageUsageSummary> {
   const totalBytes = folders.reduce((acc, f) => acc + f.sizeBytes, 0);
 
   return {
-    isVercelBlobConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+    isVercelBlobConfigured: resolveBlobAuth().configured,
     totalFiles,
     totalBytes,
     quotaBytes: 1024 * 1024 * 1024, // 1 GB Vercel Blob Hobby tier

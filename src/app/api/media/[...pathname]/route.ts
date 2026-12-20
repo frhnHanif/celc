@@ -2,6 +2,7 @@ import { get } from "@vercel/blob";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
+import { getBlobClientOptions, resolveBlobAuth } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
@@ -64,7 +65,8 @@ export async function GET(
     }
   }
 
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+  const blobAuth = resolveBlobAuth();
+  if (!blobAuth.configured) {
     return NextResponse.json({ error: "Storage belum dikonfigurasi." }, { status: 503 });
   }
 
@@ -72,6 +74,7 @@ export async function GET(
     const result = await get(blobPathname, {
       access: "private",
       ifNoneMatch: request.headers.get("if-none-match") ?? undefined,
+      ...getBlobClientOptions(blobAuth),
     });
 
     if (!result) {
