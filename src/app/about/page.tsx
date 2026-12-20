@@ -90,7 +90,7 @@ export default async function AboutPage() {
               </div>
               <p className="text-3xl font-extrabold tracking-tight text-celc-dark">CELC</p>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-celc-muted mt-1">
-                ChemEng Learning
+                Chemical Engineering Learning Center
               </p>
               <div className="mt-5 flex items-center gap-2">
                 <span className="h-6 w-6 rounded-full bg-[#9E1B1B] border border-black/10" title="#9E1B1B" />

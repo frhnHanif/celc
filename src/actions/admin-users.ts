@@ -5,6 +5,7 @@ import { Role } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireSuperadmin } from "@/lib/auth-helpers";
+import { ROLE_LABELS } from "@/lib/constants";
 import type { AdminResult } from "@/actions/admin-videos";
 
 const updateRoleSchema = z.object({
@@ -24,7 +25,7 @@ export async function updateUserRoleAction(
   }
 
   if (parsed.data.userId === superadmin.id && parsed.data.role !== "superadmin") {
-    return { error: "Demi keamanan, Superadmin tidak dapat menurunkan role dirinya sendiri." };
+    return { error: "Demi keamanan, Owner tidak dapat menurunkan role dirinya sendiri." };
   }
 
   const target = await prisma.user.findUnique({
@@ -52,5 +53,5 @@ export async function updateUserRoleAction(
   revalidatePath("/admin/users");
   revalidatePath("/admin/overview");
   revalidatePath("/team");
-  return { success: `Role user berhasil diubah menjadi "${parsed.data.role}".` };
+  return { success: `Role user berhasil diubah menjadi "${ROLE_LABELS[parsed.data.role] ?? parsed.data.role}".` };
 }

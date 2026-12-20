@@ -37,15 +37,15 @@ export default async function LoginPage({
         <CardContent>
           <LoginForm callbackUrl={callbackUrl} />
 
-          <div className="mt-6 rounded-xl border border-celc-border bg-zinc-50 p-3.5 text-xs text-celc-muted">
+          {/* <div className="mt-6 rounded-xl border border-celc-border bg-zinc-50 p-3.5 text-xs text-celc-muted">
             <p className="font-semibold text-celc-dark mb-1.5">Akun Demo Lokal (Seed):</p>
             <ul className="space-y-1 font-mono text-[11px]">
-              <li>Superadmin: superadmin@celc.id / Admin123!</li>
+              <li>Owner: superadmin@celc.id / Admin123!</li>
               <li>Tutor: tutor1@celc.id / Tutor123!</li>
               <li>Paid: paid@celc.id / Student123!</li>
               <li>Free: free@celc.id / Student123!</li>
             </ul>
-          </div>
+          </div> */}
         </CardContent>
       </Card>
     </div>

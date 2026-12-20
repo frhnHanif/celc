@@ -81,7 +81,7 @@ export default async function ClassesPage({
               </a>
               <a
                 href={`https://wa.me/${settings.adminWa.replace(/[^\d]/g, "")}?text=${encodeURIComponent(
-                  "Halo Admin CELC, saya ingin bertanya mengenai kelas offline UTS/UAS."
+                  "Halo Tim CELC, saya ingin bertanya mengenai kelas offline UTS/UAS."
                 )}`}
                 target="_blank"
                 rel="noreferrer"

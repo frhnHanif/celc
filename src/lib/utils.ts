@@ -111,7 +111,7 @@ export function buildWhatsappConfirmUrl(params: {
   const cleanPhone = params.adminWa.replace(/[^\d]/g, "");
   const formattedAmount = formatNumber(params.totalAmount);
   const message =
-    `Halo Admin CELC, saya ingin konfirmasi pembayaran:\n` +
+    `Halo Tim CELC, saya ingin konfirmasi pembayaran:\n` +
     `- Order ID: ${params.orderCode}\n` +
     `- Email: ${params.email}\n` +
     `- Item: ${params.itemName}\n` +

@@ -318,5 +318,5 @@ export async function submitPaymentProofAction(
   revalidatePath("/dashboard/orders");
   revalidatePath("/admin/transactions");
 
-  return { success: "Bukti transfer berhasil disimpan. Menunggu verifikasi Superadmin." };
+  return { success: "Bukti transfer berhasil disimpan. Menunggu verifikasi Owner." };
 }

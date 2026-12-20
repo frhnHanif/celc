@@ -93,7 +93,7 @@ function roleBadgeProps(role: Role) {
     case "admin":
       return { label: "Tutor", variant: "offline" as const };
     case "superadmin":
-      return { label: "Superadmin", variant: "dark" as const };
+      return { label: "Owner", variant: "dark" as const };
     default:
       return { label: "Free", variant: "free" as const };
   }
@@ -344,7 +344,7 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
                         className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-celc-primary hover:bg-celc-primary-light"
                       >
                         <ShieldCheck className="h-4 w-4" />
-                        Admin Panel
+                        {user.role === "superadmin" ? "Panel Owner" : "Panel Tutor"}
                       </Link>
                     )}
                   </div>
@@ -626,7 +626,7 @@ export function Navbar({ user }: { user: NavbarUser | null }) {
                           className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-celc-primary hover:bg-celc-primary-light transition-colors"
                         >
                           <ShieldCheck className="h-4 w-4 text-celc-primary" />
-                          Admin Panel
+                          {user.role === "superadmin" ? "Panel Owner" : "Panel Tutor"}
                         </Link>
                       </>
                     )}

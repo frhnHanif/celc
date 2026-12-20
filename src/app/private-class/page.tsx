@@ -22,13 +22,13 @@ export default async function PrivateClassPage() {
   const cleanWa = settings.adminWa.replace(/[^\d]/g, "");
 
   const waPrivateUrl = `https://wa.me/${cleanWa}?text=${encodeURIComponent(
-    "Halo Admin CELC, saya ingin konsultasi & mendaftar Private Class (1-on-1)."
+    "Halo Tim CELC, saya ingin konsultasi & mendaftar Private Class (1-on-1)."
   )}`;
   const waGroupUrl = `https://wa.me/${cleanWa}?text=${encodeURIComponent(
-    "Halo Admin CELC, saya ingin konsultasi & mendaftar Group Class bersama teman-teman."
+    "Halo Tim CELC, saya ingin konsultasi & mendaftar Group Class bersama teman-teman."
   )}`;
   const waAskUrl = `https://wa.me/${cleanWa}?text=${encodeURIComponent(
-    "Halo Admin CELC, saya memiliki pertanyaan lanjutan terkait Private & Group Class."
+    "Halo Tim CELC, saya memiliki pertanyaan lanjutan terkait Private & Group Class."
   )}`;
 
   return (
@@ -115,7 +115,7 @@ export default async function PrivateClassPage() {
         <Card className="bg-celc-dark text-white p-8 text-center space-y-4">
           <h2 className="text-2xl font-extrabold">Masih Ada Pertanyaan Lanjutan?</h2>
           <p className="text-sm text-zinc-300 max-w-lg mx-auto">
-            Hubungi Owner/Admin CELC langsung via WhatsApp untuk diskusi silabus, jadwal, atau
+            Hubungi Owner CELC langsung via WhatsApp untuk diskusi silabus, jadwal, atau
             penawaran khusus kelas kelompok.
           </p>
           <Button variant="accent" size="lg" asChild>

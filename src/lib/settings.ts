@@ -82,7 +82,7 @@ export const DEFAULT_MEMBERSHIP_SEMESTER_PRICE = 249000;
 export const DEFAULT_OFFLINE_CLASS_GUIDE = `1. Pendaftaran kelas persiapan UTS/UAS bersifat 1x bayar untuk 1 sesi/paket kelas.
 2. Kelas akan resmi dibuka apabila kuota minimum peserta terpenuhi. Apabila belum terpenuhi hingga H-2, panitia akan menginformasikan opsi penjadwalan ulang atau refund penuh.
 3. Saat checkout, cantumkan nomor WhatsApp aktif (dan pastikan email akun adalah Gmail aktif) agar tim CELC dapat mengonfirmasi list peserta ke koordinator.
-4. Setelah pembayaran diverifikasi Superadmin, tautan grup WhatsApp peserta otomatis terbuka di menu Dashboard → Kelas Saya.`;
+4. Setelah pembayaran diverifikasi Owner, tautan grup WhatsApp peserta otomatis terbuka di menu Dashboard → Kelas Saya.`;
 
 export const DEFAULT_PRIVATE_CLASS_CONFIG: PrivateClassConfig = {
   privateTitle: "Private Class (1-on-1 Mentoring)",
@@ -98,7 +98,7 @@ export const DEFAULT_PRIVATE_CLASS_CONFIG: PrivateClassConfig = {
   faqs: [
     {
       q: "Apakah bisa memilih jadwal sendiri untuk Private Class?",
-      a: "Bisa! Kamu dapat mengajukan minimal 2 alternatif jadwal melalui WhatsApp Admin, lalu kami sesuaikan dengan ketersediaan tutor.",
+      a: "Bisa! Kamu dapat mengajukan minimal 2 alternatif jadwal melalui WhatsApp Owner, lalu kami sesuaikan dengan ketersediaan tutor.",
     },
     {
       q: "Berapa jumlah maksimal peserta dalam Group Class?",

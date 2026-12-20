@@ -20,7 +20,7 @@ export function BrandLogo({ href = "/", compact = false, className }: BrandLogoP
         </span>
         {!compact && (
           <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-celc-muted">
-            ChemEng Learning
+            Chemical Engineering Learning Center
           </span>
         )}
       </span>

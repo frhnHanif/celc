@@ -78,9 +78,9 @@ export default async function DashboardPage() {
                     ? "Paid (Kedaluwarsa)"
                     : "Paid Member"
                   : user.role === "admin"
-                    ? "Tutor / Admin"
+                    ? "Tutor"
                     : user.role === "superadmin"
-                      ? "Superadmin"
+                      ? "Owner"
                       : "Free Member"}
               </Badge>
             </div>
@@ -119,7 +119,7 @@ export default async function DashboardPage() {
             <Button variant="outline" asChild>
               <Link href="/admin/overview">
                 <ShieldCheck className="h-4 w-4 text-celc-primary" />
-                Buka Admin Panel
+                {user.role === "superadmin" ? "Buka Panel Owner" : "Buka Panel Tutor"}
               </Link>
             </Button>
           )}

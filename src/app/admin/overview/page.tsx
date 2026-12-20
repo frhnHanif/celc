@@ -18,7 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-export const metadata: Metadata = { title: "Admin Overview" };
+export const metadata: Metadata = { title: "Dashboard Pengelola" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminOverviewPage() {
@@ -67,7 +67,7 @@ export default async function AdminOverviewPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-celc-primary">
-            Admin Console
+            {isSuperadmin ? "Workspace Owner" : "Workspace Tutor"}
           </p>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-celc-dark">
             Halo, {user.name} 👋
@@ -209,7 +209,7 @@ export default async function AdminOverviewPage() {
             {!isSuperadmin ? (
               <div className="rounded-xl bg-zinc-50 border border-celc-border p-5 text-sm text-celc-muted">
                 Verifikasi pembayaran dan manajemen akun user hanya dapat diakses oleh{" "}
-                <strong className="text-celc-dark">Superadmin</strong>.
+                <strong className="text-celc-dark">Owner</strong>.
               </div>
             ) : recentPending.length === 0 ? (
               <p className="text-sm text-celc-muted">

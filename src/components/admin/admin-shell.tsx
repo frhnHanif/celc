@@ -131,7 +131,7 @@ export function AdminShell({ user, pendingTrxCount, children }: AdminShellProps)
           <div className="mt-3 flex items-center gap-2">
             <Badge variant={isSuperadmin ? "dark" : "offline"}>
               <ShieldCheck className="h-3 w-3" />
-              {isSuperadmin ? "Superadmin" : "Admin / Tutor"}
+              {isSuperadmin ? "Owner" : "Tutor"}
             </Badge>
           </div>
         </div>
@@ -142,7 +142,7 @@ export function AdminShell({ user, pendingTrxCount, children }: AdminShellProps)
         {isSuperadmin && (
           <nav className="space-y-1">
             <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-celc-muted">
-              Kontrol Superadmin
+              Kontrol Owner
             </p>
             {superadminLinks.map((item) => {
               const Icon = item.icon;
@@ -215,7 +215,7 @@ export function AdminShell({ user, pendingTrxCount, children }: AdminShellProps)
             className="fixed inset-0 z-[70] lg:hidden"
             role="dialog"
             aria-modal="true"
-            aria-label="Menu Admin"
+            aria-label="Menu Pengelola"
           >
             <div
               className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
@@ -226,7 +226,7 @@ export function AdminShell({ user, pendingTrxCount, children }: AdminShellProps)
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                aria-label="Tutup menu admin"
+                aria-label="Tutup menu pengelola"
                 className="absolute right-4 top-4 rounded-full p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-celc-dark cursor-pointer"
               >
                 <X className="h-5 w-5" />
@@ -253,7 +253,7 @@ export function AdminShell({ user, pendingTrxCount, children }: AdminShellProps)
           <button
             type="button"
             onClick={() => setOpen(true)}
-            aria-label="Buka menu admin"
+            aria-label="Buka menu pengelola"
             aria-expanded={open}
             className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-celc-border bg-white text-celc-dark hover:bg-zinc-50 transition-colors cursor-pointer"
           >

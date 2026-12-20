@@ -104,7 +104,7 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
     <div className="space-y-6 max-w-4xl">
       <div>
         <p className="text-xs font-bold uppercase tracking-widest text-celc-primary">
-          Superadmin Control · Self-Service
+          Kontrol Owner · Self-Service
         </p>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-celc-dark">
           Pengaturan Situs Dinamis
@@ -198,7 +198,7 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
                   <MessageCircle className="h-4 w-4 text-emerald-600" />
-                  Kontak Admin & Link Grup WA Member Paid
+                  Kontak Owner & Link Grup WA Member Paid
                 </CardTitle>
                 <CardDescription>
                   Link grup WhatsApp ini tampil sebagai tombol <strong>Gabung Grup WA Member Paid</strong> di Dashboard user berstatus Paid aktif.
@@ -207,7 +207,7 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="adminWa">WhatsApp Admin (628xxx)</Label>
+                    <Label htmlFor="adminWa">WhatsApp Owner (628xxx)</Label>
                     <Input id="adminWa" name="adminWa" defaultValue={initial.adminWa} required />
                   </div>
                   <div className="space-y-1.5">

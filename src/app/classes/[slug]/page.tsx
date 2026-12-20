@@ -180,7 +180,7 @@ export default async function ClassDetailPage({
                   </a>
                   <a
                     href={`https://wa.me/${contactWa}?text=${encodeURIComponent(
-                      `Halo Admin CELC, saya ingin bertanya tentang kelas offline: ${cls.title}`
+                      `Halo Tim CELC, saya ingin bertanya tentang kelas offline: ${cls.title}`
                     )}`}
                     target="_blank"
                     rel="noreferrer"
@@ -284,7 +284,7 @@ export default async function ClassDetailPage({
                 <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
                 <span>
                   Link grup WhatsApp peserta otomatis terbuka di menu <strong>Kelas Saya</strong>{" "}
-                  setelah pembayaran diverifikasi Superadmin.
+                  setelah pembayaran diverifikasi Owner.
                 </span>
               </div>
             </Card>

@@ -172,7 +172,7 @@ export default async function CheckoutPage({
               <div className="flex items-start gap-3">
                 <XCircle className="h-5 w-5 text-celc-primary shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-bold text-celc-primary">Transaksi Ditolak oleh Admin</p>
+                  <p className="font-bold text-celc-primary">Transaksi Ditolak oleh Owner</p>
                   <p className="text-sm text-red-900 mt-0.5">
                     Alasan: {trx.rejectionReason || "Bukti pembayaran tidak valid."}
                   </p>
@@ -283,7 +283,7 @@ export default async function CheckoutPage({
                     </div>
                   ) : (
                     <p className="text-sm text-celc-muted">
-                      QRIS statis belum diunggah oleh admin. Silakan gunakan metode Transfer Bank di
+                      QRIS statis belum diunggah oleh Owner. Silakan gunakan metode Transfer Bank di
                       atas.
                     </p>
                   )}
@@ -309,7 +309,7 @@ export default async function CheckoutPage({
                   <div className="space-y-2.5 pt-2 border-t border-celc-border">
                     <p className="text-xs text-celc-muted leading-relaxed">
                       Sudah transfer? Klik tombol di bawah untuk mengirim pesan konfirmasi otomatis
-                      ke WhatsApp Admin CELC:
+                      ke WhatsApp Owner CELC:
                     </p>
                     <WhatsappConfirmButton url={waUrl} />
                   </div>
@@ -318,7 +318,7 @@ export default async function CheckoutPage({
                 <div className="flex items-start gap-2 rounded-xl bg-zinc-50 p-3 text-[11px] text-celc-muted">
                   <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
                   <span>
-                    Superadmin akan memverifikasi mutasi sesuai 3 digit kode unik dan langsung
+                    Owner akan memverifikasi mutasi sesuai 3 digit kode unik dan langsung
                     memproses pesananmu.
                   </span>
                 </div>

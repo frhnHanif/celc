@@ -1,3 +1,10 @@
+export const ROLE_LABELS: Record<string, string> = {
+  free: "Free",
+  paid: "Paid",
+  admin: "Tutor",
+  superadmin: "Owner",
+};
+
 export const POST_CATEGORY_LABELS: Record<string, string> = {
   chemical_engineering: "Keilmuan Teknik Kimia",
   general_research: "General Research",

@@ -109,7 +109,7 @@ export function TransactionsManager({ transactions }: { transactions: Transactio
     <div className="space-y-6">
       <div>
         <p className="text-xs font-bold uppercase tracking-widest text-celc-primary">
-          Superadmin Control
+          Kontrol Owner
         </p>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-celc-dark">
           Verifikasi & Approval Transaksi

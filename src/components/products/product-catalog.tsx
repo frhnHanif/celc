@@ -219,7 +219,7 @@ export function ProductCatalog({
           <DialogHeader>
             <DialogTitle>{selected?.name}</DialogTitle>
             <DialogDescription>
-              Checkout manual dengan kode unik & approval Superadmin. Status pesanan bisa dipantau
+              Checkout manual dengan kode unik & verifikasi Owner. Status pesanan bisa dipantau
               di menu Dashboard → Pesanan Produk.
             </DialogDescription>
           </DialogHeader>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Search, AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import type { Role } from "@prisma/client";
 import { updateUserRoleAction } from "@/actions/admin-users";
+import { ROLE_LABELS } from "@/lib/constants";
 import { formatDate, getInitials } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -63,13 +64,13 @@ export function UsersManager({
     <div className="space-y-6">
       <div>
         <p className="text-xs font-bold uppercase tracking-widest text-celc-primary">
-          Superadmin Control
+          Kontrol Owner
         </p>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-celc-dark">
           Manajemen Akun & Role User
         </h1>
         <p className="mt-1 text-sm text-celc-muted">
-          Promote/demote role akun antara Free, Paid, Admin (Tutor), dan Superadmin.
+          Promote/demote role akun antara Free, Paid, Tutor, dan Owner.
         </p>
       </div>
 
@@ -107,10 +108,10 @@ export function UsersManager({
           className="h-10 rounded-xl border border-celc-border bg-white px-3.5 text-sm text-celc-dark"
         >
           <option value="all">Semua Role ({users.length})</option>
-          <option value="free">Free</option>
-          <option value="paid">Paid</option>
-          <option value="admin">Admin / Tutor</option>
-          <option value="superadmin">Superadmin</option>
+          <option value="free">{ROLE_LABELS.free}</option>
+          <option value="paid">{ROLE_LABELS.paid}</option>
+          <option value="admin">{ROLE_LABELS.admin}</option>
+          <option value="superadmin">{ROLE_LABELS.superadmin}</option>
         </select>
       </div>
 
@@ -157,7 +158,7 @@ export function UsersManager({
                                 : "free"
                         }
                       >
-                        {user.role}
+                        {ROLE_LABELS[user.role] ?? user.role}
                       </Badge>
                       {user.role === "paid" && user.membershipExpiresAt && (
                         <p className="mt-1 text-[10px] text-celc-muted">
@@ -173,10 +174,10 @@ export function UsersManager({
                           onChange={(e) => handleRoleChange(user.id, e.target.value as Role)}
                           className="h-9 rounded-lg border border-celc-border bg-white px-2.5 text-xs font-semibold text-celc-dark disabled:opacity-50"
                         >
-                          <option value="free">free</option>
-                          <option value="paid">paid</option>
-                          <option value="admin">admin (Tutor)</option>
-                          <option value="superadmin">superadmin</option>
+                          <option value="free">{ROLE_LABELS.free}</option>
+                          <option value="paid">{ROLE_LABELS.paid}</option>
+                          <option value="admin">{ROLE_LABELS.admin}</option>
+                          <option value="superadmin">{ROLE_LABELS.superadmin}</option>
                         </select>
                         {updatingId === user.id && (
                           <Loader2 className="h-4 w-4 animate-spin text-celc-primary" />
