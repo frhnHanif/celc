@@ -6,6 +6,7 @@ import { cn, getInitials } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { SmartImage } from "@/components/ui/smart-image";
 import {
   Dialog,
   DialogContent,
@@ -133,12 +134,15 @@ export function TestimonialWall({ items }: { items: PublicTestimonial[] }) {
             <DialogDescription>{lightbox?.programType}</DialogDescription>
           </DialogHeader>
           {lightbox?.screenshotUrl && (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={lightbox.screenshotUrl}
-              alt={`Bukti testimoni ${lightbox.studentName}`}
-              className="w-full max-h-[65vh] object-contain rounded-xl border border-celc-border bg-zinc-50"
-            />
+            <div className="relative h-[60vh] w-full overflow-hidden rounded-xl border border-celc-border bg-zinc-50">
+              <SmartImage
+                src={lightbox.screenshotUrl}
+                alt={`Bukti testimoni ${lightbox.studentName}`}
+                fill
+                sizes="(max-width: 640px) 100vw, 512px"
+                className="object-contain"
+              />
+            </div>
           )}
         </DialogContent>
       </Dialog>

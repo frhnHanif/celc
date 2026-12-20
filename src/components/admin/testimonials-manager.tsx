@@ -8,6 +8,11 @@ import {
   updateTestimonialAction,
   deleteTestimonialAction,
 } from "@/actions/admin-testimonials";
+import {
+  formatBytes,
+  UPLOAD_HINT_TEXT,
+  uploadImageFile,
+} from "@/lib/image-optimize-client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -42,6 +47,7 @@ export function TestimonialsManager({ items }: { items: TestimonialRow[] }) {
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadMeta, setUploadMeta] = useState<string | null>(null);
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<TestimonialRow | null>(null);
@@ -52,6 +58,7 @@ export function TestimonialsManager({ items }: { items: TestimonialRow[] }) {
   function openCreate() {
     setEditing(null);
     setScreenshotUrl("");
+    setUploadMeta(null);
     setIsFeatured(true);
     setIsPublished(true);
     setFeedback(null);
@@ -62,6 +69,7 @@ export function TestimonialsManager({ items }: { items: TestimonialRow[] }) {
   function openEdit(t: TestimonialRow) {
     setEditing(t);
     setScreenshotUrl(t.screenshotUrl ?? "");
+    setUploadMeta(null);
     setIsFeatured(t.isFeatured);
     setIsPublished(t.isPublished);
     setFeedback(null);
@@ -75,16 +83,15 @@ export function TestimonialsManager({ items }: { items: TestimonialRow[] }) {
     if (!file) return;
     setUploading(true);
     setDialogError(null);
+    setUploadMeta(null);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("folder", "testimonials");
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const data = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !data.url) setDialogError(data.error ?? "Gagal mengunggah bukti.");
-      else setScreenshotUrl(data.url);
-    } catch {
-      setDialogError("Gagal mengunggah bukti.");
+      const data = await uploadImageFile(file, "avatars");
+      setScreenshotUrl(data.url);
+      if (data.sizeBytes && data.width && data.height) {
+        setUploadMeta(`Terkompresi: ${formatBytes(data.sizeBytes)} · ${data.width}×${data.height}px WebP`);
+      }
+    } catch (error) {
+      setDialogError(error instanceof Error ? error.message : "Gagal mengunggah bukti.");
     } finally {
       setUploading(false);
       inputEl.value = "";
@@ -263,6 +270,10 @@ export function TestimonialsManager({ items }: { items: TestimonialRow[] }) {
                   <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleUpload} className="hidden" />
                 </label>
               </div>
+              <p className="text-[11px] text-celc-muted">{UPLOAD_HINT_TEXT}</p>
+              {uploadMeta && (
+                <p className="text-[11px] font-semibold text-emerald-700">{uploadMeta}</p>
+              )}
             </div>
             <div className="flex flex-wrap gap-5">
               <label className="flex items-center gap-2 text-sm font-semibold text-celc-dark cursor-pointer">

@@ -23,6 +23,7 @@ import {
 } from "@/components/checkout/checkout-client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SmartImage } from "@/components/ui/smart-image";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = { title: "Instruksi Pembayaran" };
@@ -271,12 +272,16 @@ export default async function CheckoutPage({
                   </div>
                   {settings.qrisUrl ? (
                     <div className="flex flex-col items-center">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={settings.qrisUrl}
-                        alt="QRIS Pembayaran CELC"
-                        className="max-w-[260px] w-full rounded-xl border border-celc-border bg-white p-2 shadow-sm"
-                      />
+                      <div className="relative aspect-square w-full max-w-[260px] overflow-hidden rounded-xl border border-celc-border bg-white p-2 shadow-sm">
+                        <SmartImage
+                          src={settings.qrisUrl}
+                          alt="QRIS Pembayaran CELC"
+                          fill
+                          sizes="260px"
+                          forceUnoptimized
+                          className="object-contain p-1"
+                        />
+                      </div>
                       <p className="mt-2 text-xs text-celc-muted text-center">
                         Scan menggunakan e-wallet atau mobile banking pilihanmu.
                       </p>

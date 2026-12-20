@@ -6,6 +6,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-helpers";
 import { slugify } from "@/lib/utils";
+import { deleteUploadedImage } from "@/lib/storage";
 import type { AdminResult } from "@/actions/admin-videos";
 
 const postSchema = z.object({
@@ -85,19 +86,25 @@ export async function updatePostAction(id: string, formData: FormData): Promise<
     return { error: "Slug artikel sudah digunakan artikel lain." };
   }
 
+  const nextThumbnailUrl = parsed.data.thumbnailUrl || null;
+
   await prisma.post.update({
     where: { id },
     data: {
       title: parsed.data.title,
       slug,
       category: parsed.data.category,
-      thumbnailUrl: parsed.data.thumbnailUrl || null,
+      thumbnailUrl: nextThumbnailUrl,
       content: parsed.data.content,
       status: parsed.data.status,
       publishedAt:
         parsed.data.status === "published" ? existing.publishedAt ?? new Date() : null,
     },
   });
+
+  if (existing.thumbnailUrl && existing.thumbnailUrl !== nextThumbnailUrl) {
+    await deleteUploadedImage(existing.thumbnailUrl);
+  }
 
   revalidatePath("/admin/posts");
   revalidatePath("/blog");
@@ -134,7 +141,14 @@ export async function togglePostStatusAction(id: string): Promise<AdminResult> {
 
 export async function deletePostAction(id: string): Promise<AdminResult> {
   await requireAdmin();
+  const previous = await prisma.post.findUnique({
+    where: { id },
+    select: { thumbnailUrl: true },
+  });
   await prisma.post.delete({ where: { id } });
+  if (previous?.thumbnailUrl) {
+    await deleteUploadedImage(previous.thumbnailUrl);
+  }
   revalidatePath("/admin/posts");
   revalidatePath("/blog");
   revalidatePath("/");

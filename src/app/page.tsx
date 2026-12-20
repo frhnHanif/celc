@@ -23,6 +23,7 @@ import { VideoCard } from "@/components/videos/video-card";
 import { MembershipPlanSelector } from "@/components/checkout/membership-plan-selector";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { SmartImage } from "@/components/ui/smart-image";
 import { Card } from "@/components/ui/card";
 
 export const dynamic = "force-dynamic";
@@ -342,12 +343,15 @@ export default async function HomePage() {
               <Link key={p.id} href="/products" className="group block">
                 <Card className="overflow-hidden h-full hover:shadow-md transition-all">
                   {p.imageUrl && (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={p.imageUrl}
-                      alt={p.name}
-                      className="aspect-[16/10] w-full object-cover"
-                    />
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-100">
+                      <SmartImage
+                        src={p.imageUrl}
+                        alt={p.name}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        className="object-cover"
+                      />
+                    </div>
                   )}
                   <div className="p-5">
                     <h3 className="font-bold text-celc-dark group-hover:text-celc-primary line-clamp-2">

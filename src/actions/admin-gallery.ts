@@ -5,6 +5,7 @@ import { GalleryMode } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-helpers";
+import { deleteUploadedImage } from "@/lib/storage";
 import type { AdminResult } from "@/actions/admin-videos";
 
 const gallerySchema = z.object({
@@ -50,7 +51,14 @@ export async function createGalleryItemAction(formData: FormData): Promise<Admin
 
 export async function deleteGalleryItemAction(id: string): Promise<AdminResult> {
   await requireAdmin();
+  const previous = await prisma.galleryItem.findUnique({
+    where: { id },
+    select: { imageUrl: true },
+  });
   await prisma.galleryItem.delete({ where: { id } });
+  if (previous?.imageUrl) {
+    await deleteUploadedImage(previous.imageUrl);
+  }
   revalidatePath("/admin/gallery");
   revalidatePath("/about");
   return { success: "Foto dokumentasi berhasil dihapus." };

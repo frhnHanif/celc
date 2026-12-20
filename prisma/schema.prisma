@@ -97,6 +97,7 @@ model User {
   reviewedTransactions Transaction[]       @relation("AdminReviews")
   classRegistrations   ClassRegistration[]
   productOrders        ProductOrder[]
+  mediaAssets          MediaAsset[]
 
   @@map("users")
 }
@@ -341,6 +342,24 @@ model GalleryItem {
   updatedAt DateTime    @updatedAt
 
   @@map("gallery_items")
+}
+
+model MediaAsset {
+  id           String   @id @default(uuid())
+  url          String   @unique
+  pathname     String
+  folder       String
+  mimeType     String
+  sizeBytes    Int
+  width        Int
+  height       Int
+  storageType  String   @default("local")
+  uploadedById String?
+  uploadedBy   User?    @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+
+  @@index([folder])
+  @@map("media_assets")
 }
 
 model Setting {

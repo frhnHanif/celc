@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-helpers";
+import { deleteUploadedImage } from "@/lib/storage";
 import type { AdminResult } from "@/actions/admin-videos";
 
 const testimonialSchema = z.object({
@@ -65,14 +66,26 @@ export async function updateTestimonialAction(id: string, formData: FormData): P
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
 
+  const previous = await prisma.testimonial.findUnique({
+    where: { id },
+    select: { screenshotUrl: true, avatarUrl: true },
+  });
+  if (!previous) return { error: "Testimoni tidak ditemukan." };
+
+  const nextScreenshotUrl = parsed.data.screenshotUrl || null;
+
   await prisma.testimonial.update({
     where: { id },
     data: {
       ...parsed.data,
       highlightResult: parsed.data.highlightResult || null,
-      screenshotUrl: parsed.data.screenshotUrl || null,
+      screenshotUrl: nextScreenshotUrl,
     },
   });
+
+  if (previous.screenshotUrl && previous.screenshotUrl !== nextScreenshotUrl) {
+    await deleteUploadedImage(previous.screenshotUrl);
+  }
 
   revalidatePath("/admin/testimonials");
   revalidatePath("/testimonials");
@@ -82,7 +95,17 @@ export async function updateTestimonialAction(id: string, formData: FormData): P
 
 export async function deleteTestimonialAction(id: string): Promise<AdminResult> {
   await requireAdmin();
+  const previous = await prisma.testimonial.findUnique({
+    where: { id },
+    select: { screenshotUrl: true, avatarUrl: true },
+  });
   await prisma.testimonial.delete({ where: { id } });
+  if (previous?.screenshotUrl) {
+    await deleteUploadedImage(previous.screenshotUrl);
+  }
+  if (previous?.avatarUrl) {
+    await deleteUploadedImage(previous.avatarUrl);
+  }
   revalidatePath("/admin/testimonials");
   revalidatePath("/testimonials");
   revalidatePath("/");

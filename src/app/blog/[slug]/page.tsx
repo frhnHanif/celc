@@ -10,6 +10,7 @@ import { MarkdownContent } from "@/components/blog/markdown-content";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { SmartImage } from "@/components/ui/smart-image";
 
 export const dynamic = "force-dynamic";
 
@@ -79,12 +80,15 @@ export default async function BlogDetailPage({
         </header>
 
         {post.thumbnailUrl && (
-          <div className="mb-8 overflow-hidden rounded-2xl border border-celc-border shadow-sm">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+          <div className="relative mb-8 aspect-[16/9] max-h-[420px] w-full overflow-hidden rounded-2xl border border-celc-border shadow-sm bg-zinc-100">
+            <SmartImage
               src={post.thumbnailUrl}
               alt={post.title}
-              className="w-full max-h-[420px] object-cover"
+              fill
+              preload
+              fetchPriority="high"
+              sizes="(max-width: 1024px) 100vw, 896px"
+              className="object-cover"
             />
           </div>
         )}

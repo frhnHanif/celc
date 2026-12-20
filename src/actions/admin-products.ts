@@ -6,6 +6,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, requireSuperadmin } from "@/lib/auth-helpers";
 import { slugify } from "@/lib/utils";
+import { deleteUploadedImage } from "@/lib/storage";
 import type { AdminResult } from "@/actions/admin-videos";
 
 const productSchema = z.object({
@@ -82,9 +83,17 @@ export async function updateProductAction(id: string, formData: FormData): Promi
     return { error: parsed.error.issues[0]?.message ?? "Data produk tidak valid." };
   }
 
+  const previous = await prisma.product.findUnique({
+    where: { id },
+    select: { imageUrl: true },
+  });
+  if (!previous) return { error: "Produk tidak ditemukan." };
+
   const slug = slugify(parsed.data.slug || parsed.data.name);
   const exists = await prisma.product.findFirst({ where: { slug, NOT: { id } } });
   if (exists) return { error: "Slug produk sudah digunakan produk lain." };
+
+  const nextImageUrl = parsed.data.imageUrl || null;
 
   await prisma.product.update({
     where: { id },
@@ -94,13 +103,17 @@ export async function updateProductAction(id: string, formData: FormData): Promi
       category: parsed.data.category,
       description: parsed.data.description,
       price: parsed.data.price,
-      imageUrl: parsed.data.imageUrl || null,
+      imageUrl: nextImageUrl,
       variants: parsed.data.variants || null,
       stock: parsed.data.stock,
       order: parsed.data.order,
       isActive: parsed.data.isActive,
     },
   });
+
+  if (previous.imageUrl && previous.imageUrl !== nextImageUrl) {
+    await deleteUploadedImage(previous.imageUrl);
+  }
 
   revalidatePath("/admin/products");
   revalidatePath("/products");
@@ -110,7 +123,14 @@ export async function updateProductAction(id: string, formData: FormData): Promi
 
 export async function deleteProductAction(id: string): Promise<AdminResult> {
   await requireAdmin();
+  const previous = await prisma.product.findUnique({
+    where: { id },
+    select: { imageUrl: true },
+  });
   await prisma.product.delete({ where: { id } });
+  if (previous?.imageUrl) {
+    await deleteUploadedImage(previous.imageUrl);
+  }
   revalidatePath("/admin/products");
   revalidatePath("/products");
   revalidatePath("/");

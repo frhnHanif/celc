@@ -7,6 +7,7 @@ import { PublicShell } from "@/components/layout/public-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { SmartImage } from "@/components/ui/smart-image";
 
 export const metadata: Metadata = {
   title: "Profil Founder",
@@ -32,12 +33,15 @@ export default async function FounderPage() {
         <Card className="overflow-hidden p-6 sm:p-10">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
             <div className="md:col-span-1">
-              <div className="aspect-square overflow-hidden rounded-3xl border border-celc-border bg-celc-primary-light shadow-sm">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+              <div className="relative aspect-square overflow-hidden rounded-3xl border border-celc-border bg-celc-primary-light shadow-sm">
+                <SmartImage
                   src={founder.photoUrl || "/images/team-founder.svg"}
                   alt={founder.name}
-                  className="h-full w-full object-cover"
+                  fill
+                  preload
+                  fetchPriority="high"
+                  sizes="(max-width: 768px) 100vw, 320px"
+                  className="object-cover"
                 />
               </div>
             </div>

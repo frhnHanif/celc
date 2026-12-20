@@ -5,6 +5,7 @@ import { TeamDivision } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-helpers";
+import { deleteUploadedImage } from "@/lib/storage";
 import type { AdminResult } from "@/actions/admin-videos";
 
 const teamSchema = z.object({
@@ -59,14 +60,26 @@ export async function updateTeamMemberAction(id: string, formData: FormData): Pr
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
 
+  const previous = await prisma.teamMember.findUnique({
+    where: { id },
+    select: { photoUrl: true },
+  });
+  if (!previous) return { error: "Anggota tim tidak ditemukan." };
+
+  const nextPhotoUrl = parsed.data.photoUrl || null;
+
   await prisma.teamMember.update({
     where: { id },
     data: {
       ...parsed.data,
-      photoUrl: parsed.data.photoUrl || null,
+      photoUrl: nextPhotoUrl,
       expertise: parsed.data.expertise || null,
     },
   });
+
+  if (previous.photoUrl && previous.photoUrl !== nextPhotoUrl) {
+    await deleteUploadedImage(previous.photoUrl);
+  }
 
   revalidatePath("/admin/team");
   revalidatePath("/team");
@@ -75,7 +88,14 @@ export async function updateTeamMemberAction(id: string, formData: FormData): Pr
 
 export async function deleteTeamMemberAction(id: string): Promise<AdminResult> {
   await requireAdmin();
+  const previous = await prisma.teamMember.findUnique({
+    where: { id },
+    select: { photoUrl: true },
+  });
   await prisma.teamMember.delete({ where: { id } });
+  if (previous?.photoUrl) {
+    await deleteUploadedImage(previous.photoUrl);
+  }
   revalidatePath("/admin/team");
   revalidatePath("/team");
   return { success: "Anggota tim berhasil dihapus." };

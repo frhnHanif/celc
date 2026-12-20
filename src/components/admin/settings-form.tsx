@@ -13,6 +13,7 @@ import {
   MessageCircle,
   Crown,
   Mail,
+  HardDrive,
 } from "lucide-react";
 import {
   updatePaymentSettingsAction,
@@ -21,20 +22,50 @@ import {
   updateAboutSettingsAction,
 } from "@/actions/admin-settings";
 import type { SiteSettings } from "@/lib/settings";
+import type { StorageUsageSummary } from "@/lib/storage";
+import {
+  formatBytes,
+  QRIS_UPLOAD_HINT_TEXT,
+  UPLOAD_HINT_TEXT,
+  uploadImageFile,
+} from "@/lib/image-optimize-client";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { SmartImage } from "@/components/ui/smart-image";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-export function SettingsForm({ initial }: { initial: SiteSettings }) {
+const FOLDER_LABELS: Record<string, string> = {
+  articles: "Artikel Blog",
+  products: "Produk & Merch",
+  avatars: "Tim, Founder & Testimoni",
+  gallery: "Galeri Mengajar",
+  proofs: "Bukti Transfer",
+  qris: "QRIS Statis",
+};
+
+export function SettingsForm({
+  initial,
+  storageSummary,
+}: {
+  initial: SiteSettings;
+  storageSummary: StorageUsageSummary;
+}) {
   const router = useRouter();
   const [qrisUrl, setQrisUrl] = useState(initial.qrisUrl);
   const [founderPhoto, setFounderPhoto] = useState(initial.founderProfile.photoUrl);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState<"qris" | "founder" | null>(null);
+  const [uploadMeta, setUploadMeta] = useState<{ qris?: string; founder?: string }>({});
   const [feedback, setFeedback] = useState<{ type: "error" | "success"; text: string } | null>(null);
+
+  const usagePercent = Math.min(
+    100,
+    Math.round((storageSummary.totalBytes / Math.max(1, storageSummary.quotaBytes)) * 1000) / 10
+  );
 
   async function handleImageUpload(
     e: React.ChangeEvent<HTMLInputElement>,
@@ -46,20 +77,23 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
     setUploading(target);
     setFeedback(null);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("folder", target);
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const data = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !data.url) {
-        setFeedback({ type: "error", text: data.error ?? "Gagal mengunggah gambar." });
-      } else if (target === "qris") {
+      const data = await uploadImageFile(file, target);
+      if (target === "qris") {
         setQrisUrl(data.url);
       } else {
         setFounderPhoto(data.url);
       }
-    } catch {
-      setFeedback({ type: "error", text: "Gagal mengunggah gambar." });
+      if (data.sizeBytes && data.width && data.height) {
+        setUploadMeta((prev) => ({
+          ...prev,
+          [target]: `Terkompresi: ${formatBytes(data.sizeBytes!)} · ${data.width}×${data.height}px WebP`,
+        }));
+      }
+    } catch (error) {
+      setFeedback({
+        type: "error",
+        text: error instanceof Error ? error.message : "Gagal mengunggah gambar.",
+      });
     } finally {
       setUploading(null);
       inputEl.value = "";
@@ -187,9 +221,21 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
                     <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => handleImageUpload(e, "qris")} className="hidden" />
                   </label>
                 </div>
+                <p className="text-[11px] text-celc-muted">{QRIS_UPLOAD_HINT_TEXT}</p>
+                {uploadMeta.qris && (
+                  <p className="text-[11px] font-semibold text-emerald-700">{uploadMeta.qris}</p>
+                )}
                 {qrisUrl && (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img src={qrisUrl} alt="Preview QRIS" className="max-h-48 rounded-lg border border-celc-border bg-white p-2" />
+                  <div className="relative h-48 w-48 overflow-hidden rounded-lg border border-celc-border bg-white p-2">
+                    <SmartImage
+                      src={qrisUrl}
+                      alt="Preview QRIS"
+                      fill
+                      sizes="192px"
+                      forceUnoptimized
+                      className="object-contain p-1"
+                    />
+                  </div>
                 )}
               </CardContent>
             </Card>
@@ -270,6 +316,76 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
               </Button>
             </div>
           </form>
+
+          <Card className="mt-6">
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <HardDrive className="h-4 w-4 text-celc-primary" />
+                  Monitoring Storage Media
+                </CardTitle>
+                <Badge variant={storageSummary.isVercelBlobConfigured ? "success" : "warning"}>
+                  {storageSummary.isVercelBlobConfigured
+                    ? "Vercel Blob Aktif"
+                    : "Mode Lokal Development"}
+                </Badge>
+              </div>
+              <CardDescription>
+                Pelacakan real-time gambar WebP yang tersimpan melalui tabel MediaAsset (estimasi batas Hobby Free Tier 1 GB).
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs font-semibold text-celc-dark">
+                  <span>
+                    {formatBytes(storageSummary.totalBytes)} terpakai dari {formatBytes(storageSummary.quotaBytes)}
+                  </span>
+                  <span className="font-mono text-celc-muted">
+                    {storageSummary.totalFiles} file · {usagePercent}%
+                  </span>
+                </div>
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-zinc-100 border border-celc-border">
+                  <div
+                    className={`h-full rounded-full transition-all ${
+                      usagePercent >= 80
+                        ? "bg-red-600"
+                        : usagePercent >= 50
+                          ? "bg-celc-accent"
+                          : "bg-emerald-600"
+                    }`}
+                    style={{ width: `${Math.max(usagePercent > 0 ? 1.5 : 0, usagePercent)}%` }}
+                  />
+                </div>
+              </div>
+
+              {storageSummary.folders.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-celc-border px-4 py-4 text-center text-xs text-celc-muted">
+                  Belum ada file media baru yang tercatat di MediaAsset.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {storageSummary.folders.map((item) => (
+                    <div
+                      key={item.folder}
+                      className="flex items-center justify-between rounded-xl border border-celc-border bg-zinc-50 px-3.5 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-celc-dark truncate">
+                          {FOLDER_LABELS[item.folder] ?? item.folder}
+                        </p>
+                        <p className="font-mono text-[10px] text-celc-muted">
+                          {item.folder}/ · {item.fileCount} file
+                        </p>
+                      </div>
+                      <span className="font-mono text-xs font-semibold text-celc-primary shrink-0">
+                        {formatBytes(item.sizeBytes)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* Tab 2: Offline Class Guide & Private/Group Class */}
@@ -368,6 +484,10 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
                       <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => handleImageUpload(e, "founder")} className="hidden" />
                     </label>
                   </div>
+                  <p className="text-[11px] text-celc-muted">{UPLOAD_HINT_TEXT}</p>
+                  {uploadMeta.founder && (
+                    <p className="text-[11px] font-semibold text-emerald-700">{uploadMeta.founder}</p>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label>Tagline</Label>

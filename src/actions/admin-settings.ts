@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireSuperadmin } from "@/lib/auth-helpers";
+import { deleteUploadedImage } from "@/lib/storage";
 import type { AdminResult } from "@/actions/admin-videos";
 
 async function upsertSetting(key: string, value: string, description: string) {
@@ -59,6 +60,12 @@ export async function updatePaymentSettingsAction(formData: FormData): Promise<A
     return { error: parsed.error.issues[0]?.message ?? "Pengaturan tidak valid." };
   }
 
+  const prevQrisSetting = await prisma.setting.findUnique({
+    where: { key: "QRIS_URL" },
+    select: { value: true },
+  });
+  const nextQrisUrl = parsed.data.qrisUrl ?? "";
+
   const bankInfoJson = JSON.stringify({
     bankName: parsed.data.bankName,
     accountNumber: parsed.data.accountNumber,
@@ -67,7 +74,7 @@ export async function updatePaymentSettingsAction(formData: FormData): Promise<A
 
   await Promise.all([
     upsertSetting("BANK_INFO", bankInfoJson, "Informasi rekening bank transfer manual (JSON)."),
-    upsertSetting("QRIS_URL", parsed.data.qrisUrl ?? "", "URL gambar QRIS statis."),
+    upsertSetting("QRIS_URL", nextQrisUrl, "URL gambar QRIS statis."),
     upsertSetting("ADMIN_WA", parsed.data.adminWa, "Nomor WhatsApp Admin (format 628xxx)."),
     upsertSetting("ADMIN_EMAIL", parsed.data.adminEmail, "Email Gmail Owner untuk rekap kelas offline."),
     upsertSetting(
@@ -91,6 +98,10 @@ export async function updatePaymentSettingsAction(formData: FormData): Promise<A
       "Alias harga bulanan."
     ),
   ]);
+
+  if (prevQrisSetting?.value && prevQrisSetting.value !== nextQrisUrl) {
+    await deleteUploadedImage(prevQrisSetting.value);
+  }
 
   revalidatePath("/", "layout");
   return { success: "Pengaturan pembayaran, harga & grup WA member berhasil disimpan." };
@@ -182,6 +193,20 @@ export async function updateFounderSettingsAction(formData: FormData): Promise<A
     .map((l) => l.trim())
     .filter(Boolean);
 
+  const prevFounderSetting = await prisma.setting.findUnique({
+    where: { key: "FOUNDER_PROFILE" },
+    select: { value: true },
+  });
+  let prevFounderPhoto: string | null = null;
+  if (prevFounderSetting?.value) {
+    try {
+      const parsedPrev = JSON.parse(prevFounderSetting.value) as { photoUrl?: string };
+      prevFounderPhoto = parsedPrev.photoUrl ?? null;
+    } catch {
+      prevFounderPhoto = null;
+    }
+  }
+
   await upsertSetting(
     "FOUNDER_PROFILE",
     JSON.stringify({
@@ -197,6 +222,10 @@ export async function updateFounderSettingsAction(formData: FormData): Promise<A
     }),
     "Profil lengkap Founder CELC."
   );
+
+  if (prevFounderPhoto && prevFounderPhoto !== photoUrl) {
+    await deleteUploadedImage(prevFounderPhoto);
+  }
 
   revalidatePath("/founder");
   return { success: "Profil Founder berhasil diperbarui." };

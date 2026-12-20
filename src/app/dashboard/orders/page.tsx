@@ -16,6 +16,7 @@ import { formatDate, formatRupiah } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { SmartImage } from "@/components/ui/smart-image";
 
 export const metadata: Metadata = { title: "Pesanan Produk" };
 export const dynamic = "force-dynamic";
@@ -84,12 +85,15 @@ export default async function DashboardOrdersPage() {
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div className="flex items-start gap-4">
                     {order.product.imageUrl ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={order.product.imageUrl}
-                        alt={order.product.name}
-                        className="h-20 w-24 rounded-xl border border-celc-border object-cover shrink-0 bg-zinc-100"
-                      />
+                      <div className="relative h-20 w-24 overflow-hidden rounded-xl border border-celc-border shrink-0 bg-zinc-100">
+                        <SmartImage
+                          src={order.product.imageUrl}
+                          alt={order.product.name}
+                          fill
+                          sizes="96px"
+                          className="object-cover"
+                        />
+                      </div>
                     ) : (
                       <div className="flex h-20 w-24 items-center justify-center rounded-xl border border-celc-border bg-zinc-100 shrink-0">
                         <Package className="h-7 w-7 text-zinc-400" />

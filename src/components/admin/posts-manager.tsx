@@ -32,6 +32,11 @@ import {
   deletePublicationAction,
 } from "@/actions/admin-posts";
 import { POST_CATEGORY_LABELS } from "@/lib/constants";
+import {
+  formatBytes,
+  UPLOAD_HINT_TEXT,
+  uploadImageFile,
+} from "@/lib/image-optimize-client";
 import { formatDate } from "@/lib/utils";
 import { MarkdownContent } from "@/components/blog/markdown-content";
 import { Button } from "@/components/ui/button";
@@ -91,6 +96,7 @@ export function PostsManager({
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadMeta, setUploadMeta] = useState<string | null>(null);
 
   // Post state
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -109,6 +115,7 @@ export function PostsManager({
     setEditing(null);
     setContent("");
     setThumbnailUrl("");
+    setUploadMeta(null);
     setStatus("draft");
     setCategory("chemical_engineering");
     setFeedback(null);
@@ -120,6 +127,7 @@ export function PostsManager({
     setEditing(post);
     setContent(post.content);
     setThumbnailUrl(post.thumbnailUrl ?? "");
+    setUploadMeta(null);
     setStatus(post.status);
     setCategory(post.category);
     setFeedback(null);
@@ -163,19 +171,15 @@ export function PostsManager({
     if (!file) return;
     setUploading(true);
     setDialogError(null);
+    setUploadMeta(null);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("folder", "posts");
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const data = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !data.url) {
-        setDialogError(data.error ?? "Gagal mengunggah thumbnail.");
-      } else {
-        setThumbnailUrl(data.url);
+      const data = await uploadImageFile(file, "articles");
+      setThumbnailUrl(data.url);
+      if (data.sizeBytes && data.width && data.height) {
+        setUploadMeta(`Terkompresi: ${formatBytes(data.sizeBytes)} · ${data.width}×${data.height}px WebP`);
       }
-    } catch {
-      setDialogError("Gagal mengunggah thumbnail.");
+    } catch (error) {
+      setDialogError(error instanceof Error ? error.message : "Gagal mengunggah thumbnail.");
     } finally {
       setUploading(false);
       inputEl.value = "";
@@ -522,6 +526,10 @@ export function PostsManager({
                   />
                 </label>
               </div>
+              <p className="text-[11px] text-celc-muted">{UPLOAD_HINT_TEXT}</p>
+              {uploadMeta && (
+                <p className="text-[11px] font-semibold text-emerald-700">{uploadMeta}</p>
+              )}
             </div>
 
             <Tabs defaultValue="write">

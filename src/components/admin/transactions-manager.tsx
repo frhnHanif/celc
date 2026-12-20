@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { SmartImage } from "@/components/ui/smart-image";
 import {
   Dialog,
   DialogContent,
@@ -312,12 +313,15 @@ export function TransactionsManager({ transactions }: { transactions: Transactio
           </DialogHeader>
           {proofPreview?.proofUrl && (
             <div className="space-y-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={proofPreview.proofUrl}
-                alt="Bukti Transfer"
-                className="max-h-[60vh] w-full rounded-xl border border-celc-border object-contain bg-zinc-50"
-              />
+              <div className="relative h-[55vh] w-full overflow-hidden rounded-xl border border-celc-border bg-zinc-50">
+                <SmartImage
+                  src={proofPreview.proofUrl}
+                  alt="Bukti Transfer"
+                  fill
+                  sizes="(max-width: 640px) 100vw, 512px"
+                  className="object-contain"
+                />
+              </div>
               <a
                 href={proofPreview.proofUrl}
                 target="_blank"

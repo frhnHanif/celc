@@ -22,6 +22,11 @@ import {
   updateProductOrderStatusAction,
 } from "@/actions/admin-products";
 import { PRODUCT_CATEGORY_LABELS, PRODUCT_ORDER_STATUS_LABELS } from "@/lib/constants";
+import {
+  formatBytes,
+  UPLOAD_HINT_TEXT,
+  uploadImageFile,
+} from "@/lib/image-optimize-client";
 import { formatDate, formatRupiah } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +34,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { SmartImage } from "@/components/ui/smart-image";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
@@ -83,6 +89,7 @@ export function ProductsManager({
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadMeta, setUploadMeta] = useState<string | null>(null);
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<ProductRow | null>(null);
@@ -97,6 +104,7 @@ export function ProductsManager({
   function openCreate() {
     setEditing(null);
     setImageUrl("");
+    setUploadMeta(null);
     setIsActive(true);
     setFeedback(null);
     setDialogError(null);
@@ -106,6 +114,7 @@ export function ProductsManager({
   function openEdit(p: ProductRow) {
     setEditing(p);
     setImageUrl(p.imageUrl ?? "");
+    setUploadMeta(null);
     setIsActive(p.isActive);
     setFeedback(null);
     setDialogError(null);
@@ -118,19 +127,15 @@ export function ProductsManager({
     if (!file) return;
     setUploading(true);
     setDialogError(null);
+    setUploadMeta(null);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("folder", "products");
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const data = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !data.url) {
-        setDialogError(data.error ?? "Gagal mengunggah foto produk.");
-      } else {
-        setImageUrl(data.url);
+      const data = await uploadImageFile(file, "products");
+      setImageUrl(data.url);
+      if (data.sizeBytes && data.width && data.height) {
+        setUploadMeta(`Terkompresi: ${formatBytes(data.sizeBytes)} · ${data.width}×${data.height}px WebP`);
       }
-    } catch {
-      setDialogError("Gagal mengunggah foto produk.");
+    } catch (error) {
+      setDialogError(error instanceof Error ? error.message : "Gagal mengunggah foto produk.");
     } finally {
       setUploading(false);
       inputEl.value = "";
@@ -246,8 +251,13 @@ export function ProductsManager({
                 <div>
                   <div className="relative aspect-[16/10] bg-zinc-100">
                     {p.imageUrl ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img src={p.imageUrl} alt={p.name} className="h-full w-full object-cover" />
+                      <SmartImage
+                        src={p.imageUrl}
+                        alt={p.name}
+                        fill
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                        className="object-cover"
+                      />
                     ) : (
                       <div className="flex h-full items-center justify-center">
                         <Package className="h-8 w-8 text-zinc-300" />
@@ -463,6 +473,10 @@ export function ProductsManager({
                   <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleUpload} className="hidden" />
                 </label>
               </div>
+              <p className="text-[11px] text-celc-muted">{UPLOAD_HINT_TEXT}</p>
+              {uploadMeta && (
+                <p className="text-[11px] font-semibold text-emerald-700">{uploadMeta}</p>
+              )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="p-desc">Deskripsi Produk</Label>

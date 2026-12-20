@@ -9,6 +9,7 @@ import { PublicShell } from "@/components/layout/public-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { SmartImage } from "@/components/ui/smart-image";
 
 export const metadata: Metadata = {
   title: "Artikel & Riset Scopus",
@@ -187,12 +188,13 @@ export default async function BlogPage({
                 <Link key={post.id} href={`/blog/${post.slug}`} className="group block h-full">
                   <Card className="flex h-full flex-col overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-md hover:border-zinc-300">
                     {post.thumbnailUrl ? (
-                      <div className="aspect-[16/9] w-full overflow-hidden bg-zinc-100">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                      <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
+                        <SmartImage
                           src={post.thumbnailUrl}
                           alt={post.title}
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          fill
+                          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                          className="object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                       </div>
                     ) : (

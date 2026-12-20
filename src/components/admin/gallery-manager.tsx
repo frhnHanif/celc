@@ -5,6 +5,11 @@ import { useRouter } from "next/navigation";
 import { Plus, Trash2, Upload, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
 import type { GalleryMode } from "@prisma/client";
 import { createGalleryItemAction, deleteGalleryItemAction } from "@/actions/admin-gallery";
+import {
+  formatBytes,
+  UPLOAD_HINT_TEXT,
+  uploadImageFile,
+} from "@/lib/image-optimize-client";
 import { formatDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +17,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { SmartImage } from "@/components/ui/smart-image";
 import {
   Dialog,
   DialogContent,
@@ -37,6 +43,7 @@ export function GalleryManager({ items }: { items: GalleryRow[] }) {
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadMeta, setUploadMeta] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
   const [isVisible, setIsVisible] = useState(true);
@@ -47,16 +54,15 @@ export function GalleryManager({ items }: { items: GalleryRow[] }) {
     if (!file) return;
     setUploading(true);
     setDialogError(null);
+    setUploadMeta(null);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("folder", "gallery");
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const data = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !data.url) setDialogError(data.error ?? "Gagal mengunggah foto.");
-      else setImageUrl(data.url);
-    } catch {
-      setDialogError("Gagal mengunggah foto.");
+      const data = await uploadImageFile(file, "gallery");
+      setImageUrl(data.url);
+      if (data.sizeBytes && data.width && data.height) {
+        setUploadMeta(`Terkompresi: ${formatBytes(data.sizeBytes)} · ${data.width}×${data.height}px WebP`);
+      }
+    } catch (error) {
+      setDialogError(error instanceof Error ? error.message : "Gagal mengunggah foto.");
     } finally {
       setUploading(false);
       inputEl.value = "";
@@ -108,6 +114,7 @@ export function GalleryManager({ items }: { items: GalleryRow[] }) {
         <Button
           onClick={() => {
             setImageUrl("");
+            setUploadMeta(null);
             setDialogError(null);
             setIsVisible(true);
             setOpen(true);
@@ -139,8 +146,13 @@ export function GalleryManager({ items }: { items: GalleryRow[] }) {
           <Card key={item.id} className="overflow-hidden flex flex-col justify-between">
             <div>
               <div className="relative aspect-[16/10] bg-zinc-100">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={item.imageUrl} alt={item.title} className="h-full w-full object-cover" />
+                <SmartImage
+                  src={item.imageUrl}
+                  alt={item.title}
+                  fill
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  className="object-cover"
+                />
                 <div className="absolute left-3 top-3">
                   <Badge variant={item.mode === "offline" ? "offline" : "dark"}>
                     {item.mode === "offline" ? "Offline" : "Online"}
@@ -211,6 +223,10 @@ export function GalleryManager({ items }: { items: GalleryRow[] }) {
                   <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleUpload} className="hidden" />
                 </label>
               </div>
+              <p className="text-[11px] text-celc-muted">{UPLOAD_HINT_TEXT}</p>
+              {uploadMeta && (
+                <p className="text-[11px] font-semibold text-emerald-700">{uploadMeta}</p>
+              )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="g-cap">Caption (opsional)</Label>

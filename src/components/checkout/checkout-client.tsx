@@ -15,6 +15,12 @@ import {
 import type { TrxStatus } from "@prisma/client";
 import { submitPaymentProofAction } from "@/actions/checkout";
 import { Button } from "@/components/ui/button";
+import { SmartImage } from "@/components/ui/smart-image";
+import {
+  formatBytes,
+  UPLOAD_HINT_TEXT,
+  uploadImageFile,
+} from "@/lib/image-optimize-client";
 import { formatNumber } from "@/lib/utils";
 
 export function CopyButton({ text, label = "Salin" }: { text: string; label?: string }) {
@@ -97,27 +103,29 @@ export function ProofUploader({
     setMessage(null);
 
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("folder", "proofs");
-      const uploadRes = await fetch("/api/upload", { method: "POST", body: fd });
-      const uploadData = (await uploadRes.json()) as { url?: string; error?: string };
-
-      if (!uploadRes.ok || !uploadData.url) {
-        setMessage({ type: "error", text: uploadData.error ?? "Gagal mengunggah bukti." });
-        return;
-      }
-
+      const uploadData = await uploadImageFile(file, "proofs");
       const saveRes = await submitPaymentProofAction(orderCode, uploadData.url);
       if (saveRes.error) {
         setMessage({ type: "error", text: saveRes.error });
       } else {
         setProofUrl(uploadData.url);
-        setMessage({ type: "success", text: saveRes.success ?? "Bukti transfer berhasil disimpan." });
+        const sizeNote = uploadData.sizeBytes
+          ? ` (${formatBytes(uploadData.sizeBytes)} WebP)`
+          : "";
+        setMessage({
+          type: "success",
+          text: `${saveRes.success ?? "Bukti transfer berhasil disimpan."}${sizeNote}`,
+        });
         router.refresh();
       }
-    } catch {
-      setMessage({ type: "error", text: "Terjadi kesalahan jaringan saat mengunggah bukti." });
+    } catch (error) {
+      setMessage({
+        type: "error",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Terjadi kesalahan jaringan saat mengunggah bukti.",
+      });
     } finally {
       setUploading(false);
       inputEl.value = "";
@@ -159,12 +167,15 @@ export function ProofUploader({
               Lihat Ukuran Penuh <ExternalLink className="h-3 w-3" />
             </a>
           </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={proofUrl}
-            alt="Bukti Transfer"
-            className="max-h-60 w-auto rounded-lg border border-celc-border object-contain mx-auto"
-          />
+          <div className="relative h-60 w-full overflow-hidden rounded-lg border border-celc-border bg-white">
+            <SmartImage
+              src={proofUrl}
+              alt="Bukti Transfer"
+              fill
+              sizes="(max-width: 1024px) 100vw, 40vw"
+              className="object-contain"
+            />
+          </div>
         </div>
       )}
 
@@ -184,7 +195,7 @@ export function ProofUploader({
                 {proofUrl ? "Ganti Bukti Transfer" : "Upload Bukti Transfer (Opsional)"}
               </span>
               <span className="mt-1 text-xs text-celc-muted">
-                Format JPG, PNG, atau WebP · Maksimal 5 MB
+                {UPLOAD_HINT_TEXT}
               </span>
             </>
           )}

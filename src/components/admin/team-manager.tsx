@@ -10,12 +10,18 @@ import {
   deleteTeamMemberAction,
 } from "@/actions/admin-team";
 import { TEAM_DIVISION_LABELS } from "@/lib/constants";
+import {
+  formatBytes,
+  UPLOAD_HINT_TEXT,
+  uploadImageFile,
+} from "@/lib/image-optimize-client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { SmartImage } from "@/components/ui/smart-image";
 import {
   Dialog,
   DialogContent,
@@ -42,6 +48,7 @@ export function TeamManager({ members }: { members: TeamRow[] }) {
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadMeta, setUploadMeta] = useState<string | null>(null);
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<TeamRow | null>(null);
@@ -51,6 +58,7 @@ export function TeamManager({ members }: { members: TeamRow[] }) {
   function openCreate() {
     setEditing(null);
     setPhotoUrl("");
+    setUploadMeta(null);
     setIsVisible(true);
     setFeedback(null);
     setDialogError(null);
@@ -60,6 +68,7 @@ export function TeamManager({ members }: { members: TeamRow[] }) {
   function openEdit(m: TeamRow) {
     setEditing(m);
     setPhotoUrl(m.photoUrl ?? "");
+    setUploadMeta(null);
     setIsVisible(m.isVisible);
     setFeedback(null);
     setDialogError(null);
@@ -72,16 +81,15 @@ export function TeamManager({ members }: { members: TeamRow[] }) {
     if (!file) return;
     setUploading(true);
     setDialogError(null);
+    setUploadMeta(null);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("folder", "team");
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const data = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !data.url) setDialogError(data.error ?? "Gagal mengunggah foto.");
-      else setPhotoUrl(data.url);
-    } catch {
-      setDialogError("Gagal mengunggah foto.");
+      const data = await uploadImageFile(file, "avatars");
+      setPhotoUrl(data.url);
+      if (data.sizeBytes && data.width && data.height) {
+        setUploadMeta(`Terkompresi: ${formatBytes(data.sizeBytes)} · ${data.width}×${data.height}px WebP`);
+      }
+    } catch (error) {
+      setDialogError(error instanceof Error ? error.message : "Gagal mengunggah foto.");
     } finally {
       setUploading(false);
       inputEl.value = "";
@@ -159,10 +167,15 @@ export function TeamManager({ members }: { members: TeamRow[] }) {
         {members.map((m) => (
           <Card key={m.id} className="p-5 flex gap-4 items-start justify-between">
             <div className="flex gap-4 min-w-0">
-              <div className="h-20 w-20 rounded-2xl overflow-hidden bg-zinc-100 border border-celc-border shrink-0">
+              <div className="relative h-20 w-20 rounded-2xl overflow-hidden bg-zinc-100 border border-celc-border shrink-0">
                 {m.photoUrl && (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img src={m.photoUrl} alt={m.name} className="h-full w-full object-cover" />
+                  <SmartImage
+                    src={m.photoUrl}
+                    alt={m.name}
+                    fill
+                    sizes="80px"
+                    className="object-cover"
+                  />
                 )}
               </div>
               <div className="min-w-0 space-y-1">
@@ -245,6 +258,10 @@ export function TeamManager({ members }: { members: TeamRow[] }) {
                   <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleUpload} className="hidden" />
                 </label>
               </div>
+              <p className="text-[11px] text-celc-muted">{UPLOAD_HINT_TEXT}</p>
+              {uploadMeta && (
+                <p className="text-[11px] font-semibold text-emerald-700">{uploadMeta}</p>
+              )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="t-bio">Penjelasan / Bio</Label>

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth-helpers";
 import { getSiteSettings } from "@/lib/settings";
+import { deleteUploadedImage } from "@/lib/storage";
 import { generateOrderCode, generateUniqueCode } from "@/lib/utils";
 
 async function createUniqueOrderCode(): Promise<string> {
@@ -284,6 +285,7 @@ export async function submitPaymentProofAction(
     return { error: "URL bukti transfer tidak valid." };
   }
   if (
+    !trimmedUrl.startsWith("/api/media/") &&
     !trimmedUrl.startsWith("/api/uploads/") &&
     !trimmedUrl.startsWith("/uploads/") &&
     !trimmedUrl.startsWith("https://")
@@ -293,7 +295,7 @@ export async function submitPaymentProofAction(
 
   const tx = await prisma.transaction.findUnique({
     where: { orderCode },
-    select: { id: true, userId: true, status: true },
+    select: { id: true, userId: true, status: true, proofUrl: true },
   });
 
   if (!tx) {
@@ -312,6 +314,10 @@ export async function submitPaymentProofAction(
     where: { id: tx.id },
     data: { proofUrl: trimmedUrl },
   });
+
+  if (tx.proofUrl && tx.proofUrl !== trimmedUrl) {
+    await deleteUploadedImage(tx.proofUrl);
+  }
 
   revalidatePath(`/checkout/${orderCode}`);
   revalidatePath("/dashboard/transactions");

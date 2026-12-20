@@ -6,6 +6,7 @@ import { PublicShell } from "@/components/layout/public-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { SmartImage } from "@/components/ui/smart-image";
 
 export const metadata: Metadata = {
   title: "Tim & Pengajar",
@@ -50,12 +51,13 @@ export default async function TeamPage() {
             {founders.map((f) => (
               <Card key={f.id} className="overflow-hidden p-6 sm:p-8">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
-                  <div className="aspect-square max-w-[260px] mx-auto md:mx-0 w-full overflow-hidden rounded-3xl border border-celc-border bg-celc-primary-light">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                  <div className="relative aspect-square max-w-[260px] mx-auto md:mx-0 w-full overflow-hidden rounded-3xl border border-celc-border bg-celc-primary-light">
+                    <SmartImage
                       src={f.photoUrl || "/images/team-founder.svg"}
                       alt={f.name}
-                      className="h-full w-full object-cover"
+                      fill
+                      sizes="260px"
+                      className="object-cover"
                     />
                   </div>
                   <div className="md:col-span-2 space-y-3">
@@ -95,12 +97,13 @@ export default async function TeamPage() {
               {instructors.map((inst) => (
                 <Card key={inst.id} className="overflow-hidden p-6">
                   <div className="flex flex-col sm:flex-row gap-5 items-start">
-                    <div className="h-28 w-28 shrink-0 overflow-hidden rounded-2xl border border-celc-border bg-zinc-100">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                    <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl border border-celc-border bg-zinc-100">
+                      <SmartImage
                         src={inst.photoUrl || "/images/team-nadia.svg"}
                         alt={inst.name}
-                        className="h-full w-full object-cover"
+                        fill
+                        sizes="112px"
+                        className="object-cover"
                       />
                     </div>
                     <div className="space-y-2">
@@ -135,12 +138,13 @@ export default async function TeamPage() {
                   className="overflow-hidden p-6 sm:p-8 border-amber-200 bg-celc-accent-light/20"
                 >
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
-                    <div className="aspect-square max-w-[240px] mx-auto md:mx-0 w-full overflow-hidden rounded-2xl border border-amber-200 bg-white">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                    <div className="relative aspect-square max-w-[240px] mx-auto md:mx-0 w-full overflow-hidden rounded-2xl border border-amber-200 bg-white">
+                      <SmartImage
                         src={creator.photoUrl || "/images/team-nurul.svg"}
                         alt={creator.name}
-                        className="h-full w-full object-cover"
+                        fill
+                        sizes="240px"
+                        className="object-cover"
                       />
                     </div>
                     <div className="md:col-span-2 space-y-3">

@@ -6,6 +6,7 @@ import type { GalleryMode } from "@prisma/client";
 import { cn, formatDate } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { SmartImage } from "@/components/ui/smart-image";
 import {
   Dialog,
   DialogContent,
@@ -63,11 +64,12 @@ export function GalleryShowcase({ items }: { items: PublicGalleryItem[] }) {
             className="overflow-hidden cursor-pointer group hover:shadow-md transition-all"
           >
             <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-100">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <SmartImage
                 src={item.imageUrl}
                 alt={item.title}
-                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                fill
+                sizes="(max-width: 640px) 100vw, 50vw"
+                className="object-cover transition-transform duration-300 group-hover:scale-105"
               />
               <div className="absolute left-3 top-3">
                 <Badge variant={item.mode === "offline" ? "offline" : "dark"}>
@@ -107,12 +109,15 @@ export function GalleryShowcase({ items }: { items: PublicGalleryItem[] }) {
             <DialogDescription>{preview?.caption}</DialogDescription>
           </DialogHeader>
           {preview && (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={preview.imageUrl}
-              alt={preview.title}
-              className="w-full max-h-[65vh] object-contain rounded-xl border border-celc-border"
-            />
+            <div className="relative h-[60vh] w-full overflow-hidden rounded-xl border border-celc-border bg-zinc-50">
+              <SmartImage
+                src={preview.imageUrl}
+                alt={preview.title}
+                fill
+                sizes="(max-width: 768px) 100vw, 672px"
+                className="object-contain"
+              />
+            </div>
           )}
         </DialogContent>
       </Dialog>
