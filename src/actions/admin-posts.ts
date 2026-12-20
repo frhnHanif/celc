@@ -9,6 +9,14 @@ import { slugify } from "@/lib/utils";
 import { deleteUploadedImage } from "@/lib/storage";
 import type { AdminResult } from "@/actions/admin-videos";
 
+const ARTICLE_MEDIA_URL_RE =
+  /(?:\/api\/media\/articles\/[a-z0-9._-]+|\/api\/uploads\/articles-[a-z0-9._-]+|https:\/\/[a-z0-9.-]+\.public\.blob\.vercel-storage\.com\/articles\/[a-z0-9._-]+)/gi;
+
+function extractArticleMediaUrls(markdown: string): Set<string> {
+  const matches = markdown.match(ARTICLE_MEDIA_URL_RE) ?? [];
+  return new Set(matches);
+}
+
 const postSchema = z.object({
   title: z.string().trim().min(3, "Judul artikel minimal 3 karakter.").max(180),
   slug: z.string().trim().optional(),
@@ -102,8 +110,21 @@ export async function updatePostAction(id: string, formData: FormData): Promise<
     },
   });
 
-  if (existing.thumbnailUrl && existing.thumbnailUrl !== nextThumbnailUrl) {
+  const prevInlineUrls = extractArticleMediaUrls(existing.content);
+  const nextInlineUrls = extractArticleMediaUrls(parsed.data.content);
+
+  if (
+    existing.thumbnailUrl &&
+    existing.thumbnailUrl !== nextThumbnailUrl &&
+    !nextInlineUrls.has(existing.thumbnailUrl)
+  ) {
     await deleteUploadedImage(existing.thumbnailUrl);
+  }
+
+  for (const prevUrl of prevInlineUrls) {
+    if (!nextInlineUrls.has(prevUrl) && prevUrl !== nextThumbnailUrl) {
+      await deleteUploadedImage(prevUrl);
+    }
   }
 
   revalidatePath("/admin/posts");
@@ -143,12 +164,21 @@ export async function deletePostAction(id: string): Promise<AdminResult> {
   await requireAdmin();
   const previous = await prisma.post.findUnique({
     where: { id },
-    select: { thumbnailUrl: true },
+    select: { thumbnailUrl: true, content: true },
   });
   await prisma.post.delete({ where: { id } });
-  if (previous?.thumbnailUrl) {
-    await deleteUploadedImage(previous.thumbnailUrl);
+
+  const urlsToDelete = new Set<string>();
+  if (previous?.thumbnailUrl) urlsToDelete.add(previous.thumbnailUrl);
+  if (previous?.content) {
+    for (const url of extractArticleMediaUrls(previous.content)) {
+      urlsToDelete.add(url);
+    }
   }
+  for (const url of urlsToDelete) {
+    await deleteUploadedImage(url);
+  }
+
   revalidatePath("/admin/posts");
   revalidatePath("/blog");
   revalidatePath("/");

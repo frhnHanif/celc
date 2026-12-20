@@ -20,6 +20,7 @@ import {
   Send,
   Award,
   ExternalLink,
+  ImagePlus,
 } from "lucide-react";
 import type { PostCategory, PostStatus } from "@prisma/client";
 import {
@@ -97,6 +98,9 @@ export function PostsManager({
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadMeta, setUploadMeta] = useState<string | null>(null);
+  const [uploadingInline, setUploadingInline] = useState(false);
+  const [inlineUploadMeta, setInlineUploadMeta] = useState<string | null>(null);
+  const [dragOverEditor, setDragOverEditor] = useState(false);
 
   // Post state
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -116,6 +120,7 @@ export function PostsManager({
     setContent("");
     setThumbnailUrl("");
     setUploadMeta(null);
+    setInlineUploadMeta(null);
     setStatus("draft");
     setCategory("chemical_engineering");
     setFeedback(null);
@@ -128,6 +133,7 @@ export function PostsManager({
     setContent(post.content);
     setThumbnailUrl(post.thumbnailUrl ?? "");
     setUploadMeta(null);
+    setInlineUploadMeta(null);
     setStatus(post.status);
     setCategory(post.category);
     setFeedback(null);
@@ -183,6 +189,93 @@ export function PostsManager({
     } finally {
       setUploading(false);
       inputEl.value = "";
+    }
+  }
+
+  async function insertInlineImages(rawFiles: File[]) {
+    const imageFiles = rawFiles.filter(
+      (f) => f.type.startsWith("image/") && f.type !== "image/svg+xml"
+    );
+    if (imageFiles.length === 0) {
+      setDialogError("Pilih file gambar JPG, PNG, atau WebP.");
+      return;
+    }
+
+    const el = textareaRef.current;
+    const start = el?.selectionStart ?? content.length;
+    const end = el?.selectionEnd ?? content.length;
+
+    setUploadingInline(true);
+    setDialogError(null);
+    setInlineUploadMeta(null);
+
+    try {
+      const snippets: string[] = [];
+      let totalBytes = 0;
+
+      for (const file of imageFiles) {
+        const data = await uploadImageFile(file, "articles");
+        const cleanCaption =
+          file.name
+            .replace(/\.[^.]+$/, "")
+            .replace(/[-_]+/g, " ")
+            .replace(/[\[\]]/g, "")
+            .trim() || "Gambar ilustrasi";
+        snippets.push(`![${cleanCaption}](${data.url})`);
+        totalBytes += data.sizeBytes ?? 0;
+      }
+
+      const insertion = `\n\n${snippets.join("\n\n")}\n\n`;
+      setContent((prev) => {
+        const safeStart = Math.min(start, prev.length);
+        const safeEnd = Math.min(Math.max(end, safeStart), prev.length);
+        return prev.slice(0, safeStart) + insertion + prev.slice(safeEnd);
+      });
+
+      const sizeText = totalBytes > 0 ? ` (${formatBytes(totalBytes)} WebP)` : "";
+      setInlineUploadMeta(
+        `${snippets.length} gambar disisipkan${sizeText}. Edit teks di dalam [...] untuk mengganti caption.`
+      );
+
+      setTimeout(() => {
+        el?.focus();
+      }, 0);
+    } catch (error) {
+      setDialogError(error instanceof Error ? error.message : "Gagal mengunggah gambar artikel.");
+    } finally {
+      setUploadingInline(false);
+    }
+  }
+
+  async function handleInlineImageInput(e: React.ChangeEvent<HTMLInputElement>) {
+    const inputEl = e.target;
+    const files = Array.from(inputEl.files ?? []);
+    if (files.length === 0) return;
+    await insertInlineImages(files);
+    inputEl.value = "";
+  }
+
+  function handleEditorPaste(e: React.ClipboardEvent<HTMLTextAreaElement>) {
+    const items = Array.from(e.clipboardData.items ?? []);
+    const pastedImages = items
+      .filter((item) => item.kind === "file" && item.type.startsWith("image/"))
+      .map((item) => item.getAsFile())
+      .filter((f): f is File => Boolean(f));
+
+    if (pastedImages.length > 0) {
+      e.preventDefault();
+      void insertInlineImages(pastedImages);
+    }
+  }
+
+  function handleEditorDrop(e: React.DragEvent<HTMLTextAreaElement>) {
+    const droppedImages = Array.from(e.dataTransfer.files ?? []).filter((f) =>
+      f.type.startsWith("image/")
+    );
+    setDragOverEditor(false);
+    if (droppedImages.length > 0) {
+      e.preventDefault();
+      void insertInlineImages(droppedImages);
     }
   }
 
@@ -508,7 +601,7 @@ export function PostsManager({
                   id="post-thumb"
                   value={thumbnailUrl}
                   onChange={(e) => setThumbnailUrl(e.target.value)}
-                  placeholder="/api/uploads/... atau https://..."
+                  placeholder="/api/media/... atau https://..."
                   className="flex-1 min-w-[200px]"
                 />
                 <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-celc-border bg-zinc-50 px-3.5 text-sm font-semibold text-celc-dark hover:bg-zinc-100">
@@ -557,18 +650,49 @@ export function PostsManager({
                   <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => insertMarkdown("```\n", "\n```")}>
                     <Code className="h-4 w-4" />
                   </Button>
+                  <label className="ml-1 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-celc-border bg-white px-2.5 text-xs font-semibold text-celc-dark shadow-xs hover:bg-zinc-50">
+                    {uploadingInline ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-celc-primary" />
+                    ) : (
+                      <ImagePlus className="h-3.5 w-3.5 text-celc-primary" />
+                    )}
+                    <span>{uploadingInline ? "Mengunggah..." : "Sisipkan Gambar"}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      multiple
+                      disabled={uploadingInline}
+                      onChange={handleInlineImageInput}
+                      className="hidden"
+                    />
+                  </label>
                 </div>
               </div>
 
-              <TabsContent value="write" className="mt-0">
+              <TabsContent value="write" className="mt-0 space-y-1.5">
                 <Textarea
                   ref={textareaRef}
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
+                  onPaste={handleEditorPaste}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (!dragOverEditor) setDragOverEditor(true);
+                  }}
+                  onDragLeave={() => setDragOverEditor(false)}
+                  onDrop={handleEditorDrop}
                   rows={10}
-                  className="font-mono text-sm leading-relaxed"
+                  className={`font-mono text-sm leading-relaxed transition-all ${
+                    dragOverEditor ? "border-celc-primary ring-2 ring-celc-primary/40" : ""
+                  }`}
                   required
                 />
+                <p className="text-[11px] text-celc-muted">
+                  Tips: Klik <strong>Sisipkan Gambar</strong>, paste (Ctrl+V), atau drag &amp; drop gambar ke editor. Teks di dalam <code>[caption]</code> akan tampil sebagai keterangan gambar.
+                </p>
+                {inlineUploadMeta && (
+                  <p className="text-[11px] font-semibold text-emerald-700">{inlineUploadMeta}</p>
+                )}
               </TabsContent>
               <TabsContent value="preview" className="mt-0">
                 <div className="min-h-[240px] rounded-xl border border-celc-border bg-zinc-50/50 p-5">
