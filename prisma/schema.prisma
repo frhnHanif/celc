@@ -1,0 +1,353 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  free
+  paid
+  admin
+  superadmin
+}
+
+enum TrxStatus {
+  pending
+  approved
+  rejected
+}
+
+enum ItemType {
+  membership
+  offline_class
+  product
+}
+
+enum MembershipPlan {
+  monthly
+  semester
+}
+
+enum ExamPeriod {
+  uts
+  uas
+  regular
+}
+
+enum PostStatus {
+  draft
+  published
+}
+
+enum PostCategory {
+  general_research
+  chemical_engineering
+  career_professional
+  study_tips
+  announcement
+}
+
+enum TeamDivision {
+  founder
+  instructor
+  creator
+}
+
+enum ProductCategory {
+  book
+  jacket
+  tshirt
+  polo
+  tumbler
+  souvenir
+}
+
+enum ProductOrderStatus {
+  waiting_payment
+  processing
+  shipped
+  done
+  cancelled
+}
+
+enum GalleryMode {
+  online
+  offline
+}
+
+model User {
+  id                  String              @id @default(uuid())
+  name                String
+  email               String              @unique
+  phone               String?
+  password            String
+  role                Role                @default(free)
+  avatarUrl           String?
+  bio                 String?
+  membershipExpiresAt DateTime?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  posts                Post[]
+  transactions         Transaction[]       @relation("UserTransactions")
+  reviewedTransactions Transaction[]       @relation("AdminReviews")
+  classRegistrations   ClassRegistration[]
+  productOrders        ProductOrder[]
+
+  @@map("users")
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  videos      Video[]
+  courses     Course[]
+
+  @@map("categories")
+}
+
+model Video {
+  id          String   @id @default(uuid())
+  title       String
+  slug        String   @unique
+  description String?
+  youtubeId   String
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  isPaid      Boolean  @default(false)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("videos")
+}
+
+model OfflineClass {
+  id           String              @id @default(uuid())
+  title        String
+  slug         String              @unique
+  description  String
+  syllabus     String?
+  examPeriod   ExamPeriod          @default(uts)
+  price        Int
+  scheduleDate DateTime
+  location     String
+  minQuota     Int                 @default(10)
+  quota        Int
+  waGroupLink  String
+  contactEmail String?
+  contactWa    String?
+  isActive     Boolean             @default(true)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  registrations ClassRegistration[]
+
+  @@map("offline_classes")
+}
+
+model Transaction {
+  id              String          @id @default(uuid())
+  orderCode       String          @unique
+  userId          String
+  user            User            @relation("UserTransactions", fields: [userId], references: [id], onDelete: Cascade)
+  itemType        ItemType
+  itemId          String?
+  membershipPlan  MembershipPlan?
+  buyerPhone      String?
+  amount          Int
+  uniqueCode      Int             @default(0)
+  proofUrl        String?
+  status          TrxStatus       @default(pending)
+  rejectionReason String?
+  reviewedById    String?
+  reviewedBy      User?           @relation("AdminReviews", fields: [reviewedById], references: [id])
+  reviewedAt      DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  registrations ClassRegistration[]
+  productOrder  ProductOrder?
+
+  @@map("transactions")
+}
+
+model ClassRegistration {
+  id             String       @id @default(uuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  offlineClassId String
+  offlineClass   OfflineClass @relation(fields: [offlineClassId], references: [id], onDelete: Cascade)
+  transactionId  String
+  transaction    Transaction  @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+
+  @@unique([userId, offlineClassId])
+  @@map("class_registrations")
+}
+
+model Post {
+  id           String       @id @default(uuid())
+  title        String
+  slug         String       @unique
+  category     PostCategory @default(chemical_engineering)
+  thumbnailUrl String?
+  content      String
+  authorId     String
+  author       User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  status       PostStatus   @default(draft)
+  publishedAt  DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@map("posts")
+}
+
+model Publication {
+  id          String   @id @default(uuid())
+  title       String
+  authors     String
+  journal     String
+  year        Int
+  quartile    String?
+  doi         String?
+  externalUrl String?
+  abstract    String?
+  topic       String   @default("Teknologi Membran")
+  isFeatured  Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("publications")
+}
+
+model TeamMember {
+  id        String       @id @default(uuid())
+  name      String
+  roleTitle String
+  division  TeamDivision
+  photoUrl  String?
+  expertise String?
+  bio       String
+  order     Int          @default(0)
+  isVisible Boolean      @default(true)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@map("team_members")
+}
+
+model Product {
+  id          String          @id @default(uuid())
+  name        String
+  slug        String          @unique
+  category    ProductCategory
+  description String
+  price       Int
+  imageUrl    String?
+  variants    String?
+  stock       Int             @default(10)
+  isActive    Boolean         @default(true)
+  order       Int             @default(0)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  orders ProductOrder[]
+
+  @@map("products")
+}
+
+model ProductOrder {
+  id                String             @id @default(uuid())
+  userId            String
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId         String
+  product           Product            @relation(fields: [productId], references: [id], onDelete: Cascade)
+  transactionId     String             @unique
+  transaction       Transaction        @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  quantity          Int                @default(1)
+  variant           String?
+  recipientName     String
+  recipientPhone    String
+  shippingAddress   String
+  notes             String?
+  fulfillmentStatus ProductOrderStatus @default(waiting_payment)
+  trackingNumber    String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@map("product_orders")
+}
+
+model Testimonial {
+  id              String   @id @default(uuid())
+  studentName     String
+  university      String
+  programType     String
+  highlightResult String?
+  quote           String
+  rating          Int      @default(5)
+  avatarUrl       String?
+  screenshotUrl   String?
+  isFeatured      Boolean  @default(true)
+  isPublished     Boolean  @default(true)
+  order           Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("testimonials")
+}
+
+model Course {
+  id         String    @id @default(uuid())
+  code       String    @unique
+  name       String
+  slug       String    @unique
+  semester   Int       @default(1)
+  credits    Int       @default(3)
+  isElective Boolean   @default(false)
+  summary    String
+  syllabus   String
+  cpmk       String
+  references String
+  ebooks     String?
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  isActive   Boolean   @default(true)
+  order      Int       @default(0)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@map("courses")
+}
+
+model GalleryItem {
+  id        String      @id @default(uuid())
+  title     String
+  caption   String?
+  imageUrl  String
+  mode      GalleryMode @default(offline)
+  takenAt   DateTime?
+  order     Int         @default(0)
+  isVisible Boolean     @default(true)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@map("gallery_items")
+}
+
+model Setting {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("settings")
+}

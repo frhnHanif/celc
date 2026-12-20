@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: celc-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: celc
+      POSTGRES_PASSWORD: celc_dev_pass
+      POSTGRES_DB: celc
+    ports:
+      - "5432:5432"
+    volumes:
+      - celc_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U celc -d celc"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  celc_pgdata:
